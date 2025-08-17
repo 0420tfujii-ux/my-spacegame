@@ -2,6 +2,14 @@
 
 import React, { useEffect, useRef, useState } from "react";
 
+// Types available on window for UI buttons (no 'any')
+declare global {
+  interface Window {
+    restartGame?: () => void;
+    togglePause?: () => void;
+  }
+}
+
 // ---------------------------------------------
 // Next.js single-file 2D space game (app/page.tsx)
 // How to run:
@@ -137,9 +145,9 @@ const wrap = (p: Vec2, w: number, h: number) => {
 
 export default function Page() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [score, setScore] = useState(0);
-  const [wave, setWave] = useState(1);
-  const [lives, setLives] = useState(3);
+  const [, setScore] = useState(0);
+  const [, setWave] = useState(1);
+  const [, setLives] = useState(3);
   const [paused, setPaused] = useState(false);
   const [running, setRunning] = useState(false);
 
@@ -218,20 +226,33 @@ export default function Page() {
 
     // Touch controls (mobile)
     const touchCleanups: Array<() => void> = [];
-    const bindTouch = (id: string, key: string, hold: boolean = true, onTap?: () => void) => {
+    const bindTouch = (
+      id: string,
+      key: string,
+      hold: boolean = true,
+      onTap?: () => void
+    ) => {
       const el = document.getElementById(id);
       if (!el) return;
-      const down = (e: Event) => { e.preventDefault(); if (hold && (keys as any)) (keys as any)[key] = true; (el as HTMLElement).classList.add("bg-white/20"); };
-      const upEv = (e: Event) => { if (hold && (keys as any)) (keys as any)[key] = false; (el as HTMLElement).classList.remove("bg-white/20"); if (onTap) onTap(); };
-      el.addEventListener("pointerdown", down as any);
-      el.addEventListener("pointerup", upEv as any);
-      el.addEventListener("pointercancel", upEv as any);
-      el.addEventListener("pointerleave", upEv as any);
+      const down = (e: PointerEvent) => {
+        e.preventDefault();
+        if (hold) (keys as Keys)[key] = true;
+        (el as HTMLElement).classList.add("bg-white/20");
+      };
+      const upEv = (_e: PointerEvent) => {
+        if (hold) (keys as Keys)[key] = false;
+        (el as HTMLElement).classList.remove("bg-white/20");
+        if (onTap) onTap();
+      };
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointerup", upEv);
+      el.addEventListener("pointercancel", upEv);
+      el.addEventListener("pointerleave", upEv);
       touchCleanups.push(() => {
-        el.removeEventListener("pointerdown", down as any);
-        el.removeEventListener("pointerup", upEv as any);
-        el.removeEventListener("pointercancel", upEv as any);
-        el.removeEventListener("pointerleave", upEv as any);
+        el.removeEventListener("pointerdown", down);
+        el.removeEventListener("pointerup", upEv);
+        el.removeEventListener("pointercancel", upEv);
+        el.removeEventListener("pointerleave", upEv);
       });
     };
 
@@ -450,8 +471,8 @@ export default function Page() {
     canvas.addEventListener("click", onClick);
 
     // public controls for UI buttons
-    (window as any).restartGame = restart;
-    (window as any).togglePause = () => setPaused(p => !p);
+    window.restartGame = restart;
+    window.togglePause = () => setPaused((p) => !p);
 
     return () => {
       window.removeEventListener("resize", resize);
@@ -460,15 +481,15 @@ export default function Page() {
       cancelAnimationFrame(req);
       canvas.removeEventListener("click", onClick);
     };
-  }, [paused]);
+  }, [paused, running]);
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-start bg-[#02040a] text-white">
       <div className="w-full max-w-[1100px] px-3 pt-4 pb-2 flex items-center justify-between">
         <h1 className="text-xl font-semibold tracking-tight">🚀 Space Game</h1>
         <div className="flex gap-2 text-sm">
-          <button className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20" onClick={() => (window as any).restartGame?.()}>Restart (R)</button>
-          <button className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20" onClick={() => (window as any).togglePause?.()}>Pause (P)</button>
+          <button className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20" onClick={() => window.restartGame?.()}>Restart (R)</button>
+          <button className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20" onClick={() => window.togglePause?.()}>Pause (P)</button>
         </div>
       </div>
       <canvas ref={canvasRef} className="rounded-2xl shadow-[0_8px_40px_rgba(0,0,0,0.5)] border border-white/10" />
@@ -491,4 +512,3 @@ export default function Page() {
     </div>
   );
 }
-
